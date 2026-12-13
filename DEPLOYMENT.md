@@ -250,3 +250,17 @@ Do not run production checks with a real secret key in shell history or source c
 ## Deployment readiness
 
 No public deployment is authorized or performed by this preparation. Remaining blockers are infrastructure choices and real hosting values: domain, TLS termination, HSTS policy, email provider, media storage, PostgreSQL approval and hosting platform.
+
+Render build command:
+
+```text
+pip install -r requirements.txt && python manage.py collectstatic --noinput
+```
+
+Render start command:
+
+```text
+gunicorn config.wsgi:application
+```
+
+Do not include `python manage.py migrate --noinput` in the build command. Apply migrations separately after PostgreSQL provisioning and migration approval.
