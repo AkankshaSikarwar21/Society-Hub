@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Complaints | SocietyHub{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Complaints</h2>
+        <p class="text-muted mb-0">Search, review and track society service requests.</p>
+    </div>
+    {% if can_create %}
+        <a href="{% url 'complaints:create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Register Complaint</a>
+    {% endif %}
+</div>
+
+<form method="get" class="dashboard-table p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label fw-semibold" for="complaint-search">Search</label>
+            <input id="complaint-search" type="search" class="form-control" name="search" value="{{ search_query }}" placeholder="Subject, description or flat">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label fw-semibold" for="complaint-status">Status</label>
+            <select id="complaint-status" class="form-select" name="status">
+                <option value="">All statuses</option>
+                {% for value, label in statuses %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label fw-semibold" for="complaint-category">Category</label>
+            <select id="complaint-category" class="form-select" name="category">
+                <option value="">All categories</option>
+                {% for value, label in categories %}<option value="{{ value }}" {% if selected_category == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label fw-semibold" for="complaint-priority">Priority</label>
+            <select id="complaint-priority" class="form-select" name="priority">
+                <option value="">All priorities</option>
+                {% for value, label in priorities %}<option value="{{ value }}" {% if selected_priority == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-fill">Filter</button>
+            <a href="{% url 'complaints:list' %}" class="btn btn-outline-secondary flex-fill">Clear</a>
+        </div>
+    </div>
+</form>
+
+<div class="dashboard-table">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Subject</th><th>Flat</th><th>Category</th><th>Priority</th><th>Status</th><th>Updated</th><th></th></tr>
+            </thead>
+            <tbody>
+            {% for complaint in complaints %}
+                <tr>
+                    <td><strong>{{ complaint.title }}</strong><br><small class="text-muted">#{{ complaint.pk }}</small></td>
+                    <td>{{ complaint.flat }}</td>
+                    <td>{{ complaint.get_category_display }}</td>
+                    <td>
+                        {% if complaint.priority == "URGENT" %}<span class="badge text-bg-danger">Urgent</span>
+                        {% elif complaint.priority == "HIGH" %}<span class="badge text-bg-warning">High</span>
+                        {% elif complaint.priority == "MEDIUM" %}<span class="badge text-bg-primary">Medium</span>
+                        {% else %}<span class="badge text-bg-secondary">Low</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if complaint.status == "RESOLVED" or complaint.status == "CLOSED" %}<span class="badge text-bg-success">{{ complaint.get_status_display }}</span>
+                        {% elif complaint.status == "IN_PROGRESS" %}<span class="badge text-bg-warning">{{ complaint.get_status_display }}</span>
+                        {% elif complaint.status == "ASSIGNED" %}<span class="badge text-bg-info">{{ complaint.get_status_display }}</span>
+                        {% else %}<span class="badge text-bg-secondary">{{ complaint.get_status_display }}</span>{% endif %}
+                    </td>
+                    <td>{{ complaint.updated_at|date:"d M Y, H:i" }}</td>
+                    <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'complaints:detail' complaint.pk %}">View</a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-5">No complaints match your filters.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="mt-3" aria-label="Complaint pagination">
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&search={{ search_query }}&status={{ selected_status }}&category={{ selected_category }}&priority={{ selected_priority }}">Previous</a></li>{% endif %}
+        <li class="page-item active"><span class="page-link">{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&search={{ search_query }}&status={{ selected_status }}&category={{ selected_category }}&priority={{ selected_priority }}">Next</a></li>{% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

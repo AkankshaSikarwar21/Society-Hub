@@ -1,0 +1,50 @@
+
+{% extends "base.html" %}
+
+{% block title %}Resident Registration | SocietyHub{% endblock %}
+
+{% block content %}
+
+<div class="auth-container">
+    <div class="auth-card">
+        <h2 class="text-center fw-bold mb-2">Create Account</h2>
+        <p class="text-center text-muted mb-4">
+            Join your SocietyHub community
+        </p>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        {{ field.label }}
+                    </label>
+
+                    {{ field }}
+
+                    {% for error in field.errors %}
+                        <small class="text-danger d-block">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary w-100 py-2">
+                Create Account
+            </button>
+        </form>
+
+        <p class="text-center mt-4 mb-0">
+            Already registered?
+            <a href="{% url 'login' %}">Login here</a>
+        </p>
+    </div>
+</div>
+
+{% endblock %}

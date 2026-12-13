@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Complaint #{{ complaint.pk }} | SocietyHub{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><h2 class="fw-bold mb-1">{{ complaint.title }}</h2><p class="text-muted mb-0">Complaint #{{ complaint.pk }}</p></div>
+    <a href="{% url 'complaints:list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to Complaints</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="dashboard-table p-4 h-100">
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                {% if complaint.status == "RESOLVED" or complaint.status == "CLOSED" %}<span class="badge text-bg-success">{{ complaint.get_status_display }}</span>
+                {% elif complaint.status == "IN_PROGRESS" %}<span class="badge text-bg-warning">{{ complaint.get_status_display }}</span>
+                {% elif complaint.status == "ASSIGNED" %}<span class="badge text-bg-info">{{ complaint.get_status_display }}</span>
+                {% else %}<span class="badge text-bg-secondary">{{ complaint.get_status_display }}</span>{% endif %}
+                <span class="badge text-bg-light text-dark">{{ complaint.get_category_display }}</span>
+                <span class="badge text-bg-light text-dark">{{ complaint.get_priority_display }} priority</span>
+            </div>
+
+            <h5>Description</h5>
+            <p class="text-secondary" style="white-space: pre-wrap">{{ complaint.description }}</p>
+
+            <hr>
+            <h5>Resolution Notes</h5>
+            {% if complaint.admin_remarks %}<p class="text-secondary mb-0" style="white-space: pre-wrap">{{ complaint.admin_remarks }}</p>
+            {% else %}<p class="text-muted mb-0">No resolution notes have been added yet.</p>{% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="dashboard-table p-4 mb-4">
+            <h5>Complaint Details</h5>
+            <dl class="row mb-0">
+                <dt class="col-5">Resident</dt><dd class="col-7">{{ complaint.resident.get_full_name|default:complaint.resident.username }}</dd>
+                <dt class="col-5">Flat</dt><dd class="col-7">{{ complaint.flat }}</dd>
+                <dt class="col-5">Society</dt><dd class="col-7">{{ complaint.flat.society.name }}</dd>
+                <dt class="col-5">Assigned to</dt><dd class="col-7">{% if complaint.assigned_to %}{{ complaint.assigned_to.get_full_name|default:complaint.assigned_to.username }}{% else %}Not assigned{% endif %}</dd>
+                <dt class="col-5">Registered</dt><dd class="col-7">{{ complaint.created_at|date:"d M Y, H:i" }}</dd>
+                <dt class="col-5">Updated</dt><dd class="col-7">{{ complaint.updated_at|date:"d M Y, H:i" }}</dd>
+            </dl>
+        </div>
+
+        {% if can_manage %}
+        <div class="dashboard-table p-4">
+            <h5>Manage Complaint</h5>
+            <form method="post" action="{% url 'complaints:manage' complaint.pk %}">
+                {% csrf_token %}
+                {% for field in management_form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary w-100">Save Management Update</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

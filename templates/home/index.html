@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SocietyHub | Smart Society Management</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #172554;
+        }
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 8%;
+            background: white;
+        }
+        .logo { font-size: 25px; font-weight: bold; color: #2563eb; }
+        nav a {
+            text-decoration: none;
+            color: #1e40af;
+            margin-left: 20px;
+            font-weight: 600;
+        }
+        .hero {
+            text-align: center;
+            padding: 100px 20px;
+            background: linear-gradient(135deg, #dbeafe, #eff6ff);
+        }
+        .hero h1 { font-size: 46px; margin-bottom: 15px; }
+        .hero p {
+            max-width: 650px;
+            margin: 0 auto 30px;
+            line-height: 1.7;
+            color: #475569;
+        }
+        .btn {
+            display: inline-block;
+            padding: 13px 25px;
+            margin: 8px;
+            border-radius: 8px;
+            text-decoration: none;
+            background: #2563eb;
+            color: white;
+            font-weight: bold;
+        }
+        .btn.secondary { background: white; color: #2563eb; border: 1px solid #2563eb; }
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            padding: 55px 8%;
+        }
+        .feature {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 5px 20px #0f172a0d;
+        }
+        .feature h3 { color: #2563eb; }
+        footer { text-align: center; padding: 25px; color: #64748b; }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="logo">SocietyHub</div>
+        <div>
+            <a href="/accounts/login/">Login</a>
+            <a href="/accounts/register/">Register</a>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <h1>Welcome to SocietyHub</h1>
+        <p>
+            A smarter way to manage your residential society.
+            Connect residents, manage complaints, track bills,
+            manage visitors and keep your community organized.
+        </p>
+        <a class="btn" href="/accounts/login/">Get Started</a>
+        <a class="btn secondary" href="/accounts/register/">Join Society</a>
+    </section>
+
+    <section class="features">
+        <div class="feature">
+            <h3>AI Society Assistant</h3>
+            <p>Get help with common society questions and services.</p>
+        </div>
+        <div class="feature">
+            <h3>Complaint Management</h3>
+            <p>Submit and track maintenance complaints.</p>
+        </div>
+        <div class="feature">
+            <h3>Smart Billing</h3>
+            <p>Keep track of society bills and payments.</p>
+        </div>
+        <div class="feature">
+            <h3>Visitor Management</h3>
+            <p>Make visitor entry and tracking more convenient.</p>
+        </div>
+    </section>
+
+    <footer>© 2026 SocietyHub. Smart Living, Better Communities.</footer>
+</body>
+</html>
