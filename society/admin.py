@@ -1,22 +1,27 @@
 from django.contrib import admin
-from .models import Society, Flat
+from .models import Block, Flat
 
 
-class FlatInline(admin.TabularInline):
-    model = Flat
-    extra = 1
-
-
-@admin.register(Society)
-class SocietyAdmin(admin.ModelAdmin):
-    list_display = ("name", "city", "state", "pincode", "administrator")
-    search_fields = ("name", "city", "pincode")
-    list_filter = ("city", "state")
-    inlines = [FlatInline]
+@admin.register(Block)
+class BlockAdmin(admin.ModelAdmin):
+    list_display = ("name", "description")
+    search_fields = ("name",)
 
 
 @admin.register(Flat)
 class FlatAdmin(admin.ModelAdmin):
-    list_display = ("block", "flat_number", "society", "floor")
-    search_fields = ("block", "flat_number")
-    list_filter = ("society", "block")
+    list_display = (
+        "flat_number",
+        "block",
+        "floor_number",
+        "resident_name",
+        "status",
+    )
+
+    list_filter = ("block", "status", "floor_number")
+
+    search_fields = (
+        "flat_number",
+        "resident_name",
+        "resident_phone",
+    )
