@@ -1,4 +1,7 @@
+import csv
+from django.http import HttpResponse
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
@@ -70,25 +73,362 @@ def society_list(request):
         "can_create": request.user.is_superuser,
     })
 
+@login_required
+def resident_directory(request):
+
+    # Only administrators can access the directory
+    if not _can_manage_society(request.user):
+        messages.error(
+            request,
+            "You do not have permission to view the resident directory."
+        )
+        return redirect("society:list")
+
+    User = get_user_model()
+    societies = _society_queryset_for_user(request.user)
+
+    residents = User.objects.filter(
+        society_flats__society__in=societies
+    ).distinct().prefetch_related(
+        "society_flats__society"
+    ).order_by("first_name", "last_name")
+
+    # Search functionality
+    search = request.GET.get("search", "").strip()
+
+    if search:
+        residents = residents.filter(
+            Q(first_name__icontains=search)
+            | Q(last_name__icontains=search)
+            | Q(username__icontains=search)
+            | Q(email__icontains=search)
+            | Q(phone__icontains=search)
+        ).distinct()
+
+    context = {
+        "residents": residents,
+        "search": search,
+        "total_residents": residents.count(),
+    }
+
+    return render(
+        request,
+        "society/resident_directory.html",
+        context
+    )
+
+@login_required
+def export_resident_report(request):
+
+    # Only administrators can download this report
+    if not _can_manage_society(request.user):
+        messages.error(
+            request,
+            "You do not have permission to download this report."
+        )
+        return redirect("society:list")
+
+    societies = _society_queryset_for_user(request.user)
+
+    flats = Flat.objects.filter(
+        society__in=societies
+    ).select_related("society").prefetch_related(
+        "residents"
+    ).order_by("society__name", "block", "flat_number")
+
+    response = HttpResponse(
+        content_type="text/csv; charset=utf-8"
+    )
+
+    response["Content-Disposition"] = (
+        'attachment; filename="society_resident_report.csv"'
+    )
+
+    response.write("\ufeff")
+
+    writer = csv.writer(response)
+
+    writer.writerow([
+        "Society",
+        "Block",
+        "Flat Number",
+        "Floor",
+        "Resident Name",
+        "Username",
+        "Email",
+        "Phone",
+    ])
+
+    for flat in flats:
+        residents = flat.residents.all()
+
+        if residents.exists():
+            for resident in residents:
+                resident_name = (
+                    resident.get_full_name()
+                    or resident.username
+                )
+
+                writer.writerow([
+                    flat.society.name,
+                    flat.block,
+                    flat.flat_number,
+                    flat.floor,
+                    resident_name,
+                    resident.username,
+                    resident.email,
+                    getattr(resident, "phone", ""),
+                ])
+        else:
+            writer.writerow([
+                flat.society.name,
+                flat.block,
+                flat.flat_number,
+                flat.floor,
+                "No resident assigned",
+                "",
+                "",
+                "",
+            ])
+
+    return response
+
+@login_required
+def occupancy_analytics(request):
+
+    # Only administrators can access occupancy analytics
+    if not _can_manage_society(request.user):
+        messages.error(
+            request,
+            "You do not have permission to view occupancy analytics."
+        )
+        return redirect("society:list")
+
+    societies = _society_queryset_for_user(request.user)
+
+    # Get flats belonging to the administrator's societies
+    flats = Flat.objects.filter(
+        society__in=societies
+    ).select_related("society").annotate(
+        resident_count=Count("residents", distinct=True)
+    )
+
+    # Overall statistics
+    total_flats = flats.count()
+    occupied_flats = flats.filter(resident_count__gt=0).count()
+    vacant_flats = total_flats - occupied_flats
+
+    occupancy_percentage = (
+        round((occupied_flats / total_flats) * 100, 1)
+        if total_flats else 0
+    )
+
+    # Block-wise statistics
+    block_stats = {}
+
+    for flat in flats:
+        key = f"{flat.society.name} - Block {flat.block}"
+
+        if key not in block_stats:
+            block_stats[key] = {
+                "block": key,
+                "total": 0,
+                "occupied": 0,
+                "vacant": 0,
+            }
+
+        block_stats[key]["total"] += 1
+
+        if flat.resident_count > 0:
+            block_stats[key]["occupied"] += 1
+        else:
+            block_stats[key]["vacant"] += 1
+
+    block_data = list(block_stats.values())
+
+    # Resident statistics
+    total_residents = sum(
+        flat.resident_count for flat in flats
+    )
+
+    context = {
+        "total_flats": total_flats,
+        "occupied_flats": occupied_flats,
+        "vacant_flats": vacant_flats,
+        "occupancy_percentage": occupancy_percentage,
+        "total_residents": total_residents,
+        "block_data": block_data,
+    }
+
+    return render(
+        request,
+        "society/occupancy_analytics.html",
+        context
+    )
+
+@login_required
+def export_occupancy_report(request):
+
+    # Only administrators can download this report
+    if not _can_manage_society(request.user):
+        messages.error(
+            request,
+            "You do not have permission to download this report."
+        )
+        return redirect("society:list")
+
+    societies = _society_queryset_for_user(request.user)
+
+    flats = Flat.objects.filter(
+        society__in=societies
+    ).select_related("society").annotate(
+        resident_count=Count("residents", distinct=True)
+    ).order_by("society__name", "block", "flat_number")
+
+    response = HttpResponse(
+        content_type="text/csv; charset=utf-8"
+    )
+
+    response["Content-Disposition"] = (
+        'attachment; filename="society_occupancy_report.csv"'
+    )
+
+    # Add UTF-8 BOM for better Excel compatibility
+    response.write("\ufeff")
+
+    writer = csv.writer(response)
+
+    writer.writerow([
+        "Society",
+        "Block",
+        "Flat Number",
+        "Floor",
+        "Area (sq. ft.)",
+        "Resident Count",
+        "Occupancy Status",
+    ])
+
+    for flat in flats:
+        status = (
+            "Occupied"
+            if flat.resident_count > 0
+            else "Vacant"
+        )
+
+        writer.writerow([
+            flat.society.name,
+            flat.block,
+            flat.flat_number,
+            flat.floor,
+            flat.area_sqft,
+            flat.resident_count,
+            status,
+        ])
+
+    return response
 
 @login_required
 def society_create(request):
     if not request.user.is_superuser:
-        messages.error(request, "Only super administrators can create societies.")
+        messages.error(
+            request,
+            "Only super administrators can create societies."
+        )
         return redirect("society:list")
 
     if request.method == "POST":
         form = SocietyForm(request.POST)
+
         if form.is_valid():
             society = form.save()
-            messages.success(request, f"Society {society.name} created successfully.")
+            messages.success(
+                request,
+                f"Society {society.name} created successfully."
+            )
             return redirect("society:detail", pk=society.pk)
+
     else:
         form = SocietyForm()
 
     return render(request, "society/society_form.html", {
         "form": form,
         "mode": "Create",
+    })
+
+
+
+@login_required
+def manage_flats(request):
+    # Only administrators can manage flats
+    if not _can_manage_society(request.user):
+        messages.error(
+            request,
+            "You do not have permission to manage flats."
+        )
+        return redirect("society:list")
+
+    societies = _society_queryset_for_user(request.user)
+
+    # All flats belonging to the administrator's societies
+    all_flats = Flat.objects.filter(
+        society__in=societies
+    ).annotate(
+        resident_count=Count("residents", distinct=True)
+    )
+
+    # Statistics
+    total_flats = all_flats.count()
+    occupied_flats = all_flats.filter(
+        resident_count__gt=0
+    ).count()
+    vacant_flats = total_flats - occupied_flats
+
+    # Search and filtering
+    flats = all_flats.select_related("society").prefetch_related(
+        "residents"
+    ).order_by("block", "flat_number")
+
+    search = request.GET.get("search", "").strip()
+    block = request.GET.get("block", "").strip()
+    status = request.GET.get("status", "").strip()
+
+    if search:
+        flats = flats.filter(
+            Q(flat_number__icontains=search)
+            | Q(block__icontains=search)
+            | Q(society__name__icontains=search)
+        )
+
+    if block:
+        flats = flats.filter(block=block)
+
+    if status == "occupied":
+        flats = flats.filter(resident_count__gt=0)
+    elif status == "vacant":
+        flats = flats.filter(resident_count=0)
+
+    # Available blocks
+    blocks = Flat.objects.filter(
+        society__in=societies
+    ).values_list(
+        "block", flat=True
+    ).distinct().order_by("block")
+
+    # Pagination
+    page_obj = Paginator(flats, 10).get_page(
+        request.GET.get("page")
+    )
+
+    return render(request, "society/manage_flats.html", {
+        "page_obj": page_obj,
+        "flats": page_obj.object_list,
+        "total_flats": total_flats,
+        "occupied_flats": occupied_flats,
+        "vacant_flats": vacant_flats,
+        "blocks": blocks,
+        "search_query": search,
+        "selected_block": block,
+        "selected_status": status,
     })
 
 

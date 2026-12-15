@@ -1,0 +1,293 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Society Reports | SocietyHub{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
+        <div>
+            <h2 class="fw-bold">Society Reports Dashboard</h2>
+            <p class="text-muted">
+                Overview of society operations, occupancy and services.
+            </p>
+        </div>
+
+        <a href="{% url 'dashboard' %}" class="btn btn-outline-primary">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4 col-lg-2">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Societies</p>
+                    <h3 class="fw-bold">{{ society_count|default:0 }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-lg-2">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Total Flats</p>
+                    <h3 class="fw-bold">{{ flat_count|default:0 }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-lg-2">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Residents</p>
+                    <h3 class="fw-bold">{{ resident_count|default:0 }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-lg-2">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Pending Visitors</p>
+                    <h3 class="fw-bold">{{ pending_visitors|default:0 }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-lg-2">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Overdue Bills</p>
+                    <h3 class="fw-bold">{{ overdue_bills|default:0 }}</h3>
+                </div>
+            </div>
+        </div>
+
+<a href="{% url 'billing:export_bills_report' %}" class="btn btn-primary">
+    <i class="bi bi-receipt me-2"></i>
+    Download Maintenance Bills
+</a>
+
+<a href="{% url 'billing:export_payments_report' %}" class="btn btn-success">
+    <i class="bi bi-cash-stack me-2"></i>
+    Download Payment Transactions
+</a>
+
+        <div class="col-md-4 col-lg-2">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Open Complaints</p>
+                    <h3 class="fw-bold">{{ open_complaints|default:0 }}</h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Occupancy -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="fw-bold">Occupancy Overview</h5>
+
+                    <h2 class="fw-bold text-primary mt-3">
+                        {{ occupancy_percentage|default:0 }}%
+                    </h2>
+
+                    <div class="progress my-3" style="height: 14px;">
+                        <div class="progress-bar"
+                             role="progressbar"
+                             style="width: {{ occupancy_percentage|default:0 }}%;"
+                             aria-valuenow="{{ occupancy_percentage|default:0 }}"
+                             aria-valuemin="0"
+                             aria-valuemax="100">
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <span>Total: {{ occupancy_total|default:0 }}</span>
+                        <span>Occupied: {{ occupancy_occupied|default:0 }}</span>
+                        <span>Vacant: {{ occupancy_available|default:0 }}</span>
+                    </div>
+
+                    <a href="{% url 'society:occupancy_analytics' %}"
+                       class="btn btn-outline-primary btn-sm mt-3">
+                        View Occupancy Analytics
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Report Downloads -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Download Reports</h5>
+
+                    <p class="text-muted">
+                        Export society records for offline analysis.
+                    </p>
+
+                    
+<div class="d-grid gap-2">
+	
+<a href="{% url 'visitors:export_report' %}"
+   class="btn btn-primary">
+    <i class="bi bi-person-badge me-2"></i>
+    Download Visitor Report
+</a>
+
+
+    <a href="{% url 'society:export_occupancy_report' %}"
+       class="btn btn-success">
+        <i class="bi bi-download me-2"></i>
+        Download Occupancy Report
+    </a>
+
+    <a href="{% url 'society:export_resident_report' %}"
+       class="btn btn-info text-white">
+        <i class="bi bi-people me-2"></i>
+        Download Resident Report
+    </a>
+
+    <a href="{% url 'complaints:export_report' %}"
+       class="btn btn-warning">
+        <i class="bi bi-tools me-2"></i>
+        Download Complaints Report
+    </a>
+
+</div>
+
+
+    <!-- Activity Charts -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Maintenance Collection</h5>
+                    <canvas id="collectionReportChart" height="130"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Visitor Activity</h5>
+                    <canvas id="visitorReportChart" height="130"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Recent Complaints -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Recent Complaints</h5>
+                <a href="{% url 'complaints:list' %}" class="btn btn-sm btn-outline-primary">
+                    View All
+                </a>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Complaint</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for complaint in recent_complaints %}
+                        <tr>
+                            <td>{{ complaint }}</td>
+                            <td>{{ complaint.get_status_display }}</td>
+                            <td>{{ complaint.created_at|date:"d M Y" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-center text-muted">
+                                No recent complaints found.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+{{ collection_chart.labels|json_script:"collection-labels" }}
+{{ collection_chart.values|json_script:"collection-values" }}
+{{ visitor_chart.labels|json_script:"visitor-labels" }}
+{{ visitor_chart.values|json_script:"visitor-values" }}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const collectionLabels = JSON.parse(
+        document.getElementById("collection-labels").textContent
+    );
+    const collectionValues = JSON.parse(
+        document.getElementById("collection-values").textContent
+    );
+    const visitorLabels = JSON.parse(
+        document.getElementById("visitor-labels").textContent
+    );
+    const visitorValues = JSON.parse(
+        document.getElementById("visitor-values").textContent
+    );
+
+    new Chart(document.getElementById("collectionReportChart"), {
+        type: "bar",
+        data: {
+            labels: collectionLabels,
+            datasets: [{
+                label: "Maintenance Collection",
+                data: collectionValues,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    new Chart(document.getElementById("visitorReportChart"), {
+        type: "line",
+        data: {
+            labels: visitorLabels,
+            datasets: [{
+                label: "Visitors",
+                data: visitorValues,
+                tension: 0.35,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true
+        }
+    });
+
+});
+</script>
+{% endblock %}

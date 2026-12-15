@@ -1,0 +1,300 @@
+
+{% extends "base.html" %}
+
+{% block title %}Occupancy Analytics | SocietyHub{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <!-- Page Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">Society Occupancy Analytics</h2>
+            <p class="text-muted">Monitor flat occupancy and resident distribution.</p>
+        </div>
+
+        
+<div class="d-flex gap-2 flex-wrap">
+
+    <a href="{% url 'society:export_occupancy_report' %}"
+       class="btn btn-success">
+        <i class="bi bi-download"></i> Occupancy CSV
+    </a>
+
+    <a href="{% url 'society:export_resident_report' %}"
+       class="btn btn-info text-white">
+        <i class="bi bi-people"></i> Resident Report
+    </a>
+
+    <a href="{% url 'society:manage_flats' %}"
+       class="btn btn-outline-primary">
+        <i class="bi bi-building"></i> Manage Flats
+    </a>
+
+</div>
+
+
+    <!-- Statistics Cards -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 p-3 h-100">
+                <p class="text-muted mb-1">Total Flats</p>
+                <h2 class="fw-bold">{{ total_flats }}</h2>
+                <span class="text-muted">Registered flats</span>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 p-3 h-100">
+                <p class="text-muted mb-1">Occupied Flats</p>
+                <h2 class="fw-bold text-success">{{ occupied_flats }}</h2>
+                <span class="text-muted">Currently occupied</span>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 p-3 h-100">
+                <p class="text-muted mb-1">Vacant Flats</p>
+                <h2 class="fw-bold text-warning">{{ vacant_flats }}</h2>
+                <span class="text-muted">Available flats</span>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 p-3 h-100">
+                <p class="text-muted mb-1">Total Residents</p>
+                <h2 class="fw-bold text-primary">{{ total_residents }}</h2>
+                <span class="text-muted">Flat assignments</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Occupancy Progress and Distribution -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 p-4 h-100">
+                <h5 class="fw-bold mb-3">Overall Occupancy</h5>
+
+                <h1 class="fw-bold text-primary">
+                    {{ occupancy_percentage }}%
+                </h1>
+
+                <div class="progress" style="height: 18px;">
+                    <div class="progress-bar bg-success"
+                         role="progressbar"
+                         style="width: {{ occupancy_percentage }}%;"
+                         aria-valuenow="{{ occupancy_percentage }}"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+                    </div>
+                </div>
+
+                <p class="text-muted mt-3 mb-0">
+                    {{ occupied_flats }} out of {{ total_flats }} flats are occupied.
+                </p>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 p-4 h-100">
+                <h5 class="fw-bold mb-3">Flat Distribution</h5>
+
+                <div class="d-flex justify-content-between mb-3">
+                    <span>
+                        <span class="badge bg-success">&nbsp;</span> Occupied
+                    </span>
+                    <strong>{{ occupied_flats }}</strong>
+                </div>
+
+                <div class="d-flex justify-content-between mb-3">
+                    <span>
+                        <span class="badge bg-warning">&nbsp;</span> Vacant
+                    </span>
+                    <strong>{{ vacant_flats }}</strong>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <span>Total Flats</span>
+                    <strong>{{ total_flats }}</strong>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Interactive Charts -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 rounded-4 p-4 h-100">
+                <h5 class="fw-bold mb-3">Flat Occupancy Distribution</h5>
+
+                <div style="height: 280px;">
+                    <canvas id="occupancyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0 rounded-4 p-4 h-100">
+                <h5 class="fw-bold mb-3">Block-wise Occupancy</h5>
+
+                <div style="height: 280px;">
+                    <canvas id="blockChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Block-wise Occupancy Table -->
+    <div class="card shadow-sm border-0 p-4">
+        <h5 class="fw-bold mb-3">Block-wise Occupancy Details</h5>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Block</th>
+                        <th>Total Flats</th>
+                        <th>Occupied</th>
+                        <th>Vacant</th>
+                        <th>Occupancy</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for block in block_data %}
+                    <tr>
+                        <td class="fw-semibold">{{ block.block }}</td>
+                        <td>{{ block.total }}</td>
+                        <td class="text-success">{{ block.occupied }}</td>
+                        <td class="text-warning">{{ block.vacant }}</td>
+                        <td>
+                            {% widthratio block.occupied block.total 100 %}%
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">
+                            No occupancy data available.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- Safely pass Django data to JavaScript -->
+{{ block_data|json_script:"block-occupancy-data" }}
+
+<!-- Chart.js Library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // Check Chart.js availability
+    if (typeof Chart === "undefined") {
+        console.error("Chart.js could not be loaded.");
+        return;
+    }
+
+    // Occupancy Doughnut Chart
+    const occupancyCanvas = document.getElementById("occupancyChart");
+
+    if (occupancyCanvas) {
+        new Chart(occupancyCanvas, {
+            type: "doughnut",
+
+            data: {
+                labels: ["Occupied", "Vacant"],
+                datasets: [{
+                    data: [
+                        {{ occupied_flats|default:0 }},
+                        {{ vacant_flats|default:0 }}
+                    ],
+                    backgroundColor: ["#198754", "#ffc107"],
+                    borderWidth: 2,
+                    hoverOffset: 10
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    }
+                }
+            }
+        });
+    }
+
+    // Read block-wise data safely
+    const blockElement = document.getElementById("block-occupancy-data");
+
+    const blockData = blockElement
+        ? JSON.parse(blockElement.textContent)
+        : [];
+
+    // Block-wise Bar Chart
+    const blockCanvas = document.getElementById("blockChart");
+
+    if (blockCanvas) {
+        new Chart(blockCanvas, {
+            type: "bar",
+
+            data: {
+                labels: blockData.map(item => item.block),
+
+                datasets: [
+                    {
+                        label: "Occupied",
+                        data: blockData.map(item => item.occupied),
+                        backgroundColor: "#198754"
+                    },
+                    {
+                        label: "Vacant",
+                        data: blockData.map(item => item.vacant),
+                        backgroundColor: "#ffc107"
+                    }
+                ]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                },
+
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    }
+                }
+            }
+        });
+    }
+
+});
+</script>
+
+{% endblock %}

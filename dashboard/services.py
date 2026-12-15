@@ -1,16 +1,12 @@
 from django.db.models import Sum, Q
 from django.utils import timezone
 
-from society.models import Flat
+from society.models import Society, Flat
 from billing.models import MaintenanceBill, PaymentTransaction
 from complaints.models import Complaint
 from visitors.models import Visitor
 from notices.models import Notice
 
-
-# Automatically get the Society model from Flat's foreign key.
-Block = Flat._meta.get_field("block").remote_field.model
-Society = Block._meta.get_field("society").remote_field.model
 
 
 def _monthly_chart(
@@ -96,8 +92,8 @@ def _occupancy_context(society_ids=None):
 
     if society_ids is not None:
         flat_queryset = flat_queryset.filter(
-            block_society_id__in=society_ids
-        )
+    society_id__in=society_ids
+)
 
     total = flat_queryset.count()
 

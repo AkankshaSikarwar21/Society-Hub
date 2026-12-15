@@ -1,3 +1,4 @@
+from django.http import HttpResponse
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -9,6 +10,7 @@ from django.views.decorators.http import require_POST
 
 from society.models import Flat
 
+import csv
 import uuid
 
 from accounts.models import User
@@ -80,6 +82,267 @@ def bill_list(request):
     }
     return render(request, "billing/bill_list.html", context)
 
+@login_required
+def export_bills_report(request):
+    if request.user.role != "ADMIN" and not request.user.is_superuser:
+        messages.error(request, "You do not have permission to export bill reports.")
+        return redirect("billing:list")
+
+    bills = _bill_queryset_for_user(request.user).select_related(
+        "flat",
+        "flat__society",
+    ).order_by("-billing_month", "-created_at")
+
+    response = HttpResponse(
+        content_type="text/csv; charset=utf-8-sig"
+    )
+    response["Content-Disposition"] = (
+        'attachment; filename="society_maintenance_bills_report.csv"'
+    )
+
+    writer = csv.writer(response)
+    writer.writerow([
+        "Bill ID",
+        "Bill Number",
+        "Society",
+        "Block",
+        "Flat Number",
+        "Billing Month",
+        "Maintenance Amount",
+        "Additional Charges",
+        "Total Amount",
+        "Due Date",
+        "Status",
+        "Description",
+        "Created At",
+    ])
+
+    for bill in bills:
+        writer.writerow([
+            bill.pk,
+            bill.bill_number,
+            bill.flat.society.name,
+            bill.flat.block,
+            bill.flat.flat_number,
+            bill.billing_month.strftime("%m-%Y"),
+            bill.maintenance_amount,
+            bill.additional_charges,
+            bill.total_amount,
+            bill.due_date.strftime("%d-%m-%Y"),
+            bill.get_status_display(),
+            bill.description,
+            bill.created_at.strftime("%d-%m-%Y %H:%M"),
+        ])
+
+    return response
+
+
+@login_required
+def export_payments_report(request):
+    if request.user.role != "ADMIN" and not request.user.is_superuser:
+        messages.error(request, "You do not have permission to export payment reports.")
+        return redirect("billing:payment_list")
+
+    payments = PaymentTransaction.objects.select_related(
+        "bill",
+        "bill__flat",
+        "bill__flat__society",
+        "payer",
+        "recorded_by",
+    )
+
+    if not request.user.is_superuser:
+        society_ids = request.user.managed_societies.values_list(
+            "id",
+            flat=True,
+        )
+        payments = payments.filter(
+            bill__flat__society_id__in=society_ids
+        )
+
+    payments = payments.order_by("-payment_date")
+
+    response = HttpResponse(
+        content_type="text/csv; charset=utf-8-sig"
+    )
+    response["Content-Disposition"] = (
+        'attachment; filename="society_payment_transactions_report.csv"'
+    )
+
+    writer = csv.writer(response)
+    writer.writerow([
+        "Payment ID",
+        "Bill Number",
+        "Society",
+        "Block",
+        "Flat Number",
+        "Payer Name",
+        "Payer Username",
+        "Amount",
+        "Payment Date",
+        "Payment Method",
+        "Transaction Reference",
+        "Receipt Number",
+        "Payment Status",
+        "Recorded By",
+    ])
+
+    for payment in payments:
+        bill = payment.bill
+        payer = payment.payer
+        recorded_by = payment.recorded_by
+
+        writer.writerow([
+            payment.pk,
+            bill.bill_number,
+            bill.flat.society.name,
+            bill.flat.block,
+            bill.flat.flat_number,
+            payer.get_full_name(),
+            payer.username,
+            payment.amount,
+            payment.payment_date.strftime("%d-%m-%Y %H:%M"),
+            payment.get_payment_method_display(),
+            payment.transaction_reference,
+            payment.receipt_number or "",
+            payment.get_status_display(),
+            recorded_by.get_full_name() or recorded_by.username,
+        ])
+
+    return response
+
+
+@login_required
+def export_bills_report(request):
+    if not _can_manage(request.user):
+        messages.error(
+            request,
+            "Only administrators can export maintenance bill reports."
+        )
+        return redirect("billing:list")
+
+    bills = _bill_queryset_for_user(request.user).select_related(
+        "flat__society"
+    ).order_by("-billing_month", "-created_at")
+
+    response = HttpResponse(
+        content_type="text/csv; charset=utf-8-sig"
+    )
+    response["Content-Disposition"] = (
+        'attachment; filename="society_maintenance_bills_report.csv"'
+    )
+
+    writer = csv.writer(response)
+    writer.writerow([
+        "Bill ID",
+        "Bill Number",
+        "Society",
+        "Block",
+        "Flat Number",
+        "Billing Month",
+        "Maintenance Amount",
+        "Additional Charges",
+        "Total Amount",
+        "Due Date",
+        "Status",
+        "Description",
+        "Created At",
+    ])
+
+    for bill in bills:
+        writer.writerow([
+            bill.pk,
+            bill.bill_number,
+            bill.flat.society.name,
+            bill.flat.block,
+            bill.flat.flat_number,
+            bill.billing_month.strftime("%B %Y"),
+            bill.maintenance_amount,
+            bill.additional_charges,
+            bill.total_amount,
+            bill.due_date.strftime("%d-%m-%Y"),
+            bill.get_status_display(),
+            bill.description,
+            bill.created_at.strftime("%d-%m-%Y %H:%M"),
+        ])
+
+    return response
+
+
+@login_required
+def export_payments_report(request):
+    if not _can_manage(request.user):
+        messages.error(
+            request,
+            "Only administrators can export payment reports."
+        )
+        return redirect("billing:payment_list")
+
+    payments = PaymentTransaction.objects.select_related(
+        "bill",
+        "bill__flat",
+        "bill__flat__society",
+        "payer",
+        "recorded_by",
+    )
+
+    if not request.user.is_superuser:
+        society_ids = request.user.managed_societies.values_list(
+            "id", flat=True
+        )
+        payments = payments.filter(
+            bill__flat__society_id__in=society_ids
+        )
+
+    payments = payments.order_by("-payment_date")
+
+    response = HttpResponse(
+        content_type="text/csv; charset=utf-8-sig"
+    )
+    response["Content-Disposition"] = (
+        'attachment; filename="society_payment_transactions_report.csv"'
+    )
+
+    writer = csv.writer(response)
+    writer.writerow([
+        "Payment ID",
+        "Receipt Number",
+        "Bill Number",
+        "Society",
+        "Block",
+        "Flat Number",
+        "Payer Name",
+        "Payer Username",
+        "Amount",
+        "Payment Method",
+        "Transaction Reference",
+        "Payment Status",
+        "Payment Date",
+        "Recorded By",
+        "Created At",
+    ])
+
+    for payment in payments:
+        writer.writerow([
+            payment.pk,
+            payment.receipt_number or "",
+            payment.bill.bill_number,
+            payment.bill.flat.society.name,
+            payment.bill.flat.block,
+            payment.bill.flat.flat_number,
+            payment.payer.get_full_name(),
+            payment.payer.username,
+            payment.amount,
+            payment.get_payment_method_display(),
+            payment.transaction_reference,
+            payment.get_status_display(),
+            payment.payment_date.strftime("%d-%m-%Y %H:%M"),
+            payment.recorded_by.get_full_name()
+            or payment.recorded_by.username,
+            payment.created_at.strftime("%d-%m-%Y %H:%M"),
+        ])
+
+    return response
 
 @login_required
 def bill_detail(request, pk):
@@ -241,7 +504,10 @@ def payment_create(request, bill_pk):
 
             amount = form.cleaned_data["amount"]
             if amount != bill.total_amount:
-                form.add_error("amount", f"Payment amount must equal the bill total of ₹{bill.total_amount:.2f}.")
+                form.add_error(
+                    "amount",
+                    f"Payment amount must equal the bill total of Rs. {bill.total_amount:.2f}."
+                    )
             else:
                 try:
                     with transaction.atomic():

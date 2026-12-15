@@ -1,27 +1,18 @@
+
 from django.contrib import admin
-from .models import Block, Flat
+from .models import Society, Flat
 
 
-@admin.register(Block)
-class BlockAdmin(admin.ModelAdmin):
-    list_display = ("name", "description")
-    search_fields = ("name",)
+@admin.register(Society)
+class SocietyAdmin(admin.ModelAdmin):
+    list_display = ("name", "city", "state", "pincode", "administrator")
+    search_fields = ("name", "city", "state", "pincode")
+    list_filter = ("city", "state")
 
 
 @admin.register(Flat)
 class FlatAdmin(admin.ModelAdmin):
-    list_display = (
-        "flat_number",
-        "block",
-        "floor_number",
-        "resident_name",
-        "status",
-    )
-
-    list_filter = ("block", "status", "floor_number")
-
-    search_fields = (
-        "flat_number",
-        "resident_name",
-        "resident_phone",
-    )
+    list_display = ("flat_number", "block", "society", "floor", "area_sqft")
+    list_filter = ("society", "block", "floor")
+    search_fields = ("flat_number", "block", "society__name")
+    filter_horizontal = ("residents",)

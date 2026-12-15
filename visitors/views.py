@@ -1,3 +1,5 @@
+import csv
+from django.http import HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -83,6 +85,76 @@ def visitor_list(request):
         "selected_status": status,
         "search_query": search,
     })
+
+
+@login_required
+def export_visitor_report(request):
+
+    if request.user.role != "ADMIN" and not request.user.is_superuser:
+        messages.error(
+            request,
+            "You do not have permission to export visitor reports."
+        )
+        return redirect("visitors:list")
+
+    visitors = Visitor.objects.select_related(
+        "flat",
+        "flat__society",
+        "approved_by"
+    )
+
+    if not request.user.is_superuser:
+        visitors = visitors.filter(
+            flat__society__administrator=request.user
+        )
+
+    visitors = visitors.order_by("-created_at")
+
+    response = HttpResponse(
+        content_type="text/csv; charset=utf-8-sig"
+    )
+    response["Content-Disposition"] = (
+        'attachment; filename="society_visitor_report.csv"'
+    )
+
+    writer = csv.writer(response)
+
+    writer.writerow([
+        "Visitor ID",
+        "Visitor Name",
+        "Phone",
+        "Society",
+        "Block",
+        "Flat Number",
+        "Purpose",
+        "Status",
+        "Approved By",
+        "Entry Time",
+        "Exit Time",
+        "Registration Date",
+    ])
+
+    for visitor in visitors:
+        writer.writerow([
+            visitor.pk,
+            visitor.visitor_name,
+            visitor.phone,
+            visitor.flat.society.name,
+            visitor.flat.block,
+            visitor.flat.flat_number,
+            visitor.purpose,
+            visitor.get_status_display(),
+            visitor.approved_by.get_full_name()
+            if visitor.approved_by else "",
+            visitor.entry_time.strftime("%d-%m-%Y %H:%M")
+            if visitor.entry_time else "",
+            visitor.exit_time.strftime("%d-%m-%Y %H:%M")
+            if visitor.exit_time else "",
+            visitor.created_at.strftime("%d-%m-%Y %H:%M"),
+        ])
+
+    return response
+
 
 
 @login_required

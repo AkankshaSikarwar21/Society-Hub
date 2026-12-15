@@ -1,3 +1,5 @@
+import csv
+from django.http import HttpResponse
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -131,6 +133,75 @@ def complaint_detail(request, pk):
         "management_form": form,
         "can_manage": form is not None,
     })
+
+
+@login_required
+def export_complaints_report(request):
+    if request.user.role != "ADMIN" and not request.user.is_superuser:
+        messages.error(
+            request,
+            "You do not have permission to export complaint reports."
+        )
+        return redirect("complaints:list")
+
+    complaints = _complaint_queryset_for_user(
+        request.user
+    ).order_by("-created_at")
+
+    response = HttpResponse(
+        content_type="text/csv; charset=utf-8-sig"
+    )
+    response["Content-Disposition"] = (
+        'attachment; filename="society_complaints_report.csv"'
+    )
+
+    response.write("\ufeff")
+    writer = csv.writer(response)
+
+    writer.writerow([
+        "Complaint ID",
+        "Society",
+        "Block",
+        "Flat Number",
+        "Resident Name",
+        "Resident Username",
+        "Resident Email",
+        "Title",
+        "Description",
+        "Category",
+        "Priority",
+        "Status",
+        "Assigned To",
+        "Admin Remarks",
+        "Created At",
+        "Updated At",
+    ])
+
+    for complaint in complaints:
+        resident = complaint.resident
+        flat = complaint.flat
+
+        writer.writerow([
+            complaint.pk,
+            flat.society.name,
+            flat.block,
+            flat.flat_number,
+            resident.get_full_name(),
+            resident.username,
+            resident.email,
+            complaint.title,
+            complaint.description,
+            complaint.get_category_display(),
+            complaint.get_priority_display(),
+            complaint.get_status_display(),
+            complaint.assigned_to.get_full_name()
+            if complaint.assigned_to else "",
+            complaint.admin_remarks,
+            complaint.created_at.strftime("%d-%m-%Y %H:%M"),
+            complaint.updated_at.strftime("%d-%m-%Y %H:%M"),
+        ])
+
+    return response
 
 
 @login_required

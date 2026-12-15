@@ -1,0 +1,153 @@
+
+{% extends "base.html" %}
+
+{% block title %}Manage Flats | SocietyHub{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">Manage Flats</h2>
+            <p class="text-muted">View and manage society flats.</p>
+        </div>
+        <a href="{% url 'society:list' %}" class="btn btn-outline-secondary">
+            Back to Societies
+        </a>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <h6 class="text-muted">Total Flats</h6>
+                <h3>{{ total_flats }}</h3>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <h6 class="text-muted">Occupied Flats</h6>
+                <h3>{{ occupied_flats }}</h3>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <h6 class="text-muted">Vacant Flats</h6>
+                <h3>{{ vacant_flats }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm p-3 mb-4">
+        <form method="get" class="row g-2">
+            <div class="col-md-5">
+                <input type="text"
+                       name="search"
+                       class="form-control"
+                       placeholder="Search flat, block or society"
+                       value="{{ search_query }}">
+            </div>
+
+            <div class="col-md-3">
+                <select name="block" class="form-select">
+                    <option value="">All Blocks</option>
+                    {% for item in blocks %}
+                        <option value="{{ item }}" {% if selected_block == item %}selected{% endif %}>
+                            Block {{ item }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <select name="status" class="form-select">
+                    <option value="">All Status</option>
+                    <option value="occupied" {% if selected_status == "occupied" %}selected{% endif %}>Occupied</option>
+                    <option value="vacant" {% if selected_status == "vacant" %}selected{% endif %}>Vacant</option>
+                </select>
+            </div>
+
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                <a href="{% url 'society:manage_flats' %}" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Block</th>
+                        <th>Flat Number</th>
+                        <th>Society</th>
+                        <th>Floor</th>
+                        <th>Area (sq.ft.)</th>
+                        <th>Residents</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for flat in flats %}
+                    <tr>
+                        <td>{{ flat.block }}</td>
+                        <td class="fw-semibold">{{ flat.flat_number }}</td>
+                        <td>{{ flat.society.name }}</td>
+                        <td>{{ flat.floor }}</td>
+                        <td>{{ flat.area_sqft }}</td>
+                        <td>{{ flat.resident_count }}</td>
+                        <td>
+                            {% if flat.resident_count > 0 %}
+                                <span class="badge bg-success">Occupied</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Vacant</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'society:flat_detail' flat.pk %}"
+                               class="btn btn-sm btn-outline-primary">
+                                View
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">
+                            No flats found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}&search={{ search_query|urlencode }}&block={{ selected_block|urlencode }}&status={{ selected_status|urlencode }}">Previous</a>
+            </li>
+            {% endif %}
+
+            <li class="page-item active">
+                <span class="page-link">
+                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                </span>
+            </li>
+
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}&search={{ search_query|urlencode }}&block={{ selected_block|urlencode }}&status={{ selected_status|urlencode }}">Next</a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+
+</div>
+{% endblock %}
+'@ | Set-Content -Encoding utf8 templates\society\manage_flats.html
