@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Flat {{ flat.block }}-{{ flat.flat_number }} | SocietyHub{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><h2 class="fw-bold mb-1">Flat {{ flat.block }}-{{ flat.flat_number }}</h2><p class="text-muted mb-0">{{ flat.society.name }}</p></div>
+    <div class="d-flex gap-2"><a class="btn btn-outline-secondary" href="{% url 'society:detail' flat.society.pk %}">Back to Society</a>{% if can_manage %}<a class="btn btn-outline-primary" href="{% url 'society:flat_edit' flat.pk %}">Edit Flat</a>{% endif %}</div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5"><div class="dashboard-table p-4 h-100"><h5>Flat Details</h5><dl class="row mb-0"><dt class="col-5">Society</dt><dd class="col-7"><a href="{% url 'society:detail' flat.society.pk %}">{{ flat.society.name }}</a></dd><dt class="col-5">Block</dt><dd class="col-7">{{ flat.block }}</dd><dt class="col-5">Flat number</dt><dd class="col-7">{{ flat.flat_number }}</dd><dt class="col-5">Floor</dt><dd class="col-7">{{ flat.floor }}</dd><dt class="col-5">Area</dt><dd class="col-7">{% if flat.area_sqft %}{{ flat.area_sqft }} sqft{% else %}Not recorded{% endif %}</dd></dl></div></div>
+    <div class="col-lg-7">
+        <div class="dashboard-table p-4 mb-4"><h5>Assigned Residents</h5>{% if flat.residents.all %}<ul class="list-group list-group-flush">{% for resident in flat.residents.all %}<li class="list-group-item d-flex justify-content-between"><span>{{ resident.get_full_name|default:resident.username }}</span><small class="text-muted">{{ resident.get_role_display }}</small></li>{% endfor %}</ul>{% else %}<p class="text-muted mb-0">No residents are assigned to this flat.</p>{% endif %}</div>
+        {% if can_manage %}<div class="dashboard-table p-4"><h5>Manage Resident Assignment</h5><form method="post" action="{% url 'society:resident_assignment' flat.pk %}">{% csrf_token %}{% for field in assignment_form %}<div class="mb-3"><label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}<button class="btn btn-primary w-100" type="submit">Save Resident Assignment</button></form></div>{% endif %}
+    </div>
+</div>
+{% endblock %}

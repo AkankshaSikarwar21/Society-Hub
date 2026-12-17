@@ -1,0 +1,53 @@
+
+{% extends "base.html" %}
+
+{% block title %}Login | SocietyHub{% endblock %}
+
+{% block content %}
+
+<div class="auth-container">
+    <div class="auth-card">
+        <h2 class="text-center fw-bold mb-2">Welcome Back!</h2>
+
+        <p class="text-center text-muted mb-4">
+            Login to your SocietyHub account
+        </p>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Username</label>
+                <input
+                    type="text"
+                    name="username"
+                    class="form-control"
+                    placeholder="Enter username"
+                    required
+                >
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Password</label>
+                <input
+                    type="password"
+                    name="password"
+                    class="form-control"
+                    placeholder="Enter password"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2">
+                Login
+            </button>
+        </form>
+
+        <p class="text-center mt-4 mb-0">
+            New to SocietyHub?
+            <a href="{% url 'register' %}">Create an account</a>
+        </p>
+    </div>
+</div>
+
+{% endblock %}

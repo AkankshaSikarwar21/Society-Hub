@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Maintenance Bills | SocietyHub{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><h2 class="fw-bold mb-1">Maintenance Bills</h2><p class="text-muted mb-0">Review bill amounts and payment status.</p></div>
+    {% if can_create %}<a class="btn btn-primary" href="{% url 'billing:create' %}"><i class="bi bi-plus-lg me-1"></i>Create Bill</a>{% endif %}
+</div>
+
+<div class="dashboard-grid mb-3">
+    {% for value, label in statuses %}
+    <article class="dashboard-card">
+        <i class="bi bi-credit-card card-icon"></i>
+        <div class="card-label">{{ label }}</div>
+        {% if value == "PENDING" %}<div class="card-value">{{ bill_status_pending }}</div>{% elif value == "OVERDUE" %}<div class="card-value">{{ bill_status_overdue }}</div>{% else %}<div class="card-value">{{ bill_status_paid }}</div>{% endif %}
+    </article>
+    {% endfor %}
+</div>
+
+<form method="get" class="dashboard-table p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label fw-semibold" for="bill-search">Search</label>
+            <input id="bill-search" class="form-control" type="search" name="search" value="{{ search_query }}" placeholder="Bill number, flat or description">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-semibold" for="bill-status">Status</label>
+            <select id="bill-status" class="form-select" name="status">
+                <option value="">All statuses</option>
+                {% for value, label in statuses %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label fw-semibold" for="bill-month">Month</label>
+            <input id="bill-month" class="form-control" type="month" name="month" value="{{ selected_month }}">
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-fill">Filter</button>
+            <a href="{% url 'billing:list' %}" class="btn btn-outline-secondary flex-fill">Clear</a>
+        </div>
+    </div>
+</form>
+
+<div class="dashboard-table">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Bill</th><th>Flat</th><th>Billing Month</th><th>Total</th><th>Due Date</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            {% for bill in bills %}
+                <tr>
+                    <td><strong>{{ bill.bill_number }}</strong><br><small class="text-muted">{{ bill.description|default:"Maintenance bill"|truncatechars:35 }}</small></td>
+                    <td>{{ bill.flat }}</td>
+                    <td>{{ bill.billing_month|date:"M Y" }}</td>
+                    <td>₹{{ bill.total_amount|floatformat:2 }}</td>
+                    <td>{{ bill.due_date|date:"d M Y" }}</td>
+                    <td>{% if bill.status == "PAID" %}<span class="badge text-bg-success">Paid</span>{% elif bill.status == "OVERDUE" %}<span class="badge text-bg-danger">Overdue</span>{% else %}<span class="badge text-bg-warning">Pending</span>{% endif %}</td>
+                    <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'billing:detail' bill.pk %}">View</a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-5">No bills match your filters.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="mt-3" aria-label="Bill pagination">
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&search={{ search_query }}&status={{ selected_status }}&month={{ selected_month }}">Previous</a></li>{% endif %}
+        <li class="page-item active"><span class="page-link">{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&search={{ search_query }}&status={{ selected_status }}&month={{ selected_month }}">Next</a></li>{% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

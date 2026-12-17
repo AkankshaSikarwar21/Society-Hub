@@ -1,0 +1,400 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Maintenance Analytics | SocietyHub{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Maintenance Analytics</h2>
+            <p class="text-muted mb-0">
+                Monitor maintenance requests and service trends.
+            </p>
+        </div>
+
+        <a href="{% url 'admin:maintenance_maintenanceticket_changelist' %}"
+           class="btn btn-outline-primary">
+            <i class="fas fa-list me-2"></i>View All Tickets
+        </a>
+    </div>
+
+    <!-- Filters -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body">
+            <h5 class="fw-bold mb-3">
+                <i class="fas fa-filter me-2"></i>Filter Maintenance Tickets
+            </h5>
+
+            <form method="GET" class="row g-3 align-items-end">
+
+                <div class="col-12 col-md-4">
+                    <label class="form-label">Category</label>
+                    <select name="category" class="form-select">
+                        <option value="">All Categories</option>
+                        {% for item in categories %}
+                        <option value="{{ item }}"
+                            {% if selected_category == item %}selected{% endif %}>
+                            {{ item }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <label class="form-label">Urgency</label>
+                    <select name="urgency" class="form-select">
+                        <option value="">All Urgencies</option>
+                        <option value="LOW" {% if selected_urgency == "LOW" %}selected{% endif %}>Low</option>
+                        <option value="MEDIUM" {% if selected_urgency == "MEDIUM" %}selected{% endif %}>Medium</option>
+                        <option value="HIGH" {% if selected_urgency == "HIGH" %}selected{% endif %}>High</option>
+                        <option value="CRITICAL" {% if selected_urgency == "CRITICAL" %}selected{% endif %}>Critical</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <label class="form-label">Location</label>
+                    <select name="location" class="form-select">
+                        <option value="">All Locations</option>
+                        {% for item in locations %}
+                        <option value="{{ item }}"
+                            {% if selected_location == item %}selected{% endif %}>
+                            {{ item }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-12 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-filter me-1"></i>Apply Filters
+                    </button>
+
+                    <a href="{% url 'maintenance:dashboard' %}"
+                       class="btn btn-outline-secondary">
+                        Reset
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Total Maintenance Tickets</div>
+                    <h2 class="fw-bold mt-2">{{ total_tickets }}</h2>
+                    <span class="text-primary small">Imported dataset</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Issue Categories</div>
+                    <h2 class="fw-bold mt-2">{{ category_data|length }}</h2>
+                    <span class="text-success small">Different issue types</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Vendor Types</div>
+                    <h2 class="fw-bold mt-2">{{ vendor_data|length }}</h2>
+                    <span class="text-info small">Top vendor types shown</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Locations</div>
+                    <h2 class="fw-bold mt-2">{{ location_data|length }}</h2>
+                    <span class="text-warning small">Top locations shown</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Category Distribution</h5>
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Urgency Distribution</h5>
+                    <canvas id="urgencyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Maintenance Ticket Records -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body">
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold mb-1">Maintenance Ticket Records</h5>
+                    <p class="text-muted small mb-0">
+                        Search and review maintenance requests.
+                    </p>
+                </div>
+
+                <span class="badge bg-primary">
+                    {{ total_tickets }} Tickets
+                </span>
+            </div>
+
+            <!-- Search -->
+            <form method="GET" class="row g-2 mb-4">
+
+                <input type="hidden" name="category" value="{{ selected_category }}">
+                <input type="hidden" name="urgency" value="{{ selected_urgency }}">
+                <input type="hidden" name="location" value="{{ selected_location }}">
+
+                <div class="col-12 col-md-9">
+                    <input
+                        type="text"
+                        name="q"
+                        class="form-control"
+                        placeholder="Search description, category, location or vendor..."
+                        value="{{ search_query }}">
+                </div>
+
+                <div class="col-12 col-md-3">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search me-1"></i>Search Tickets
+                    </button>
+                </div>
+
+            </form>
+
+            <!-- Records Table -->
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Ticket ID</th>
+                            <th>Category</th>
+                            <th>Location</th>
+                            <th>Urgency</th>
+                            <th>Vendor</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for ticket in page_obj %}
+                        <tr>
+                            <td>{{ ticket.id }}</td>
+                            <td>{{ ticket.category }}</td>
+                            <td>{{ ticket.location|default:"Unspecified" }}</td>
+
+                            <td>
+                                {% if ticket.urgency == "CRITICAL" %}
+                                    <span class="badge bg-danger">Critical</span>
+                                {% elif ticket.urgency == "HIGH" %}
+                                    <span class="badge bg-warning text-dark">High</span>
+                                {% elif ticket.urgency == "MEDIUM" %}
+                                    <span class="badge bg-info text-dark">Medium</span>
+                                {% else %}
+                                    <span class="badge bg-success">Low</span>
+                                {% endif %}
+                            </td>
+
+                            <td>{{ ticket.vendor_type|default:"Unassigned" }}</td>
+
+                            <td>
+                                <span title="{{ ticket.ticket_text }}">
+                                    {{ ticket.ticket_text|truncatechars:65 }}
+                                </span>
+                            </td>
+                        </tr>
+
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">
+                                No maintenance tickets found.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <nav aria-label="Ticket pagination">
+                <ul class="pagination justify-content-center mt-3">
+
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?page={{ page_obj.previous_page_number }}&category={{ selected_category|urlencode }}&urgency={{ selected_urgency|urlencode }}&location={{ selected_location|urlencode }}&q={{ search_query|urlencode }}">
+                            Previous
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    <li class="page-item active">
+                        <span class="page-link">
+                            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                        </span>
+                    </li>
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?page={{ page_obj.next_page_number }}&category={{ selected_category|urlencode }}&urgency={{ selected_urgency|urlencode }}&location={{ selected_location|urlencode }}&q={{ search_query|urlencode }}">
+                            Next
+                        </a>
+                    </li>
+                    {% endif %}
+
+                </ul>
+            </nav>
+            {% endif %}
+
+        </div>
+    </div>
+
+    <!-- Vendor and Location -->
+    <div class="row g-4">
+
+        <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Vendor Workload</h5>
+
+                    {% for item in vendor_data %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>{{ item.vendor_type|default:"Unassigned" }}</span>
+                            <strong>{{ item.total }}</strong>
+                        </div>
+
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar"
+                                 role="progressbar"
+                                 style="width: {% widthratio item.total total_tickets 100 %}%;">
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted">No vendor data available.</p>
+                    {% endfor %}
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Location-wise Tickets</h5>
+
+                    {% for item in location_data %}
+                    <div class="d-flex justify-content-between border-bottom py-2">
+                        <span>{{ item.location|default:"Unspecified" }}</span>
+                        <strong>{{ item.total }}</strong>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted">No location data available.</p>
+                    {% endfor %}
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+{{ category_data|json_script:"category-data" }}
+{{ urgency_data|json_script:"urgency-data" }}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const categoryElement = document.getElementById("category-data");
+    const urgencyElement = document.getElementById("urgency-data");
+
+    if (!categoryElement || !urgencyElement || typeof Chart === "undefined") {
+        return;
+    }
+
+    const categories = JSON.parse(categoryElement.textContent);
+    const urgencies = JSON.parse(urgencyElement.textContent);
+
+    const categoryCanvas = document.getElementById("categoryChart");
+    const urgencyCanvas = document.getElementById("urgencyChart");
+
+    if (categoryCanvas) {
+        new Chart(categoryCanvas, {
+            type: "bar",
+            data: {
+                labels: categories.map(item => item.category),
+                datasets: [{
+                    label: "Tickets",
+                    data: categories.map(item => item.total),
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    }
+
+    if (urgencyCanvas) {
+        new Chart(urgencyCanvas, {
+            type: "doughnut",
+            data: {
+                labels: urgencies.map(item => item.urgency),
+                datasets: [{
+                    label: "Tickets",
+                    data: urgencies.map(item => item.total)
+                }]
+            },
+            options: {
+                responsive: true
+            }
+        });
+    }
+
+});
+</script>
+
+{% endblock %}

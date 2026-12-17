@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Societies | SocietyHub{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><h2 class="fw-bold mb-1">Societies</h2><p class="text-muted mb-0">Browse societies and manage their flats.</p></div>
+    {% if can_create %}<a class="btn btn-primary" href="{% url 'society:create' %}"><i class="bi bi-plus-lg me-1"></i>Create Society</a>{% endif %}
+</div>
+
+<form method="get" class="dashboard-table p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label fw-semibold" for="society-search">Search</label><input id="society-search" class="form-control" type="search" name="search" value="{{ search_query }}" placeholder="Society name, address or pincode"></div>
+        <div class="col-md-4"><label class="form-label fw-semibold" for="society-city">City</label><input id="society-city" class="form-control" type="text" name="city" value="{{ city_query }}" list="city-options" placeholder="Filter by city"><datalist id="city-options">{% for city in cities %}<option value="{{ city }}">{% endfor %}</datalist></div>
+        <div class="col-md-3 d-flex gap-2"><button class="btn btn-primary flex-fill" type="submit">Filter</button><a class="btn btn-outline-secondary flex-fill" href="{% url 'society:list' %}">Clear</a></div>
+    </div>
+</form>
+
+<div class="dashboard-table">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Society</th><th>Location</th><th>Administrator</th><th>Flats</th><th></th></tr></thead>
+            <tbody>
+            {% for society in societies %}
+                <tr>
+                    <td><strong>{{ society.name }}</strong><br><small class="text-muted">{{ society.address|truncatechars:45 }}</small></td>
+                    <td>{{ society.city }}, {{ society.state }}<br><small class="text-muted">{{ society.pincode }}</small></td>
+                    <td>{% if society.administrator %}{{ society.administrator.get_full_name|default:society.administrator.username }}{% else %}<span class="text-muted">Not assigned</span>{% endif %}</td>
+                    <td>{{ society.flat_count }}</td>
+                    <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'society:detail' society.pk %}">View</a></td>
+                </tr>
+            {% empty %}<tr><td colspan="5" class="text-center text-muted py-5">No societies match your filters.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="mt-3"><ul class="pagination justify-content-center">
+{% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&search={{ search_query }}&city={{ city_query }}">Previous</a></li>{% endif %}
+<li class="page-item active"><span class="page-link">{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+{% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&search={{ search_query }}&city={{ city_query }}">Next</a></li>{% endif %}
+</ul></nav>{% endif %}
+{% endblock %}

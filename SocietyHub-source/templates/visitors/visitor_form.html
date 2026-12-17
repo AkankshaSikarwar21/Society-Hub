@@ -1,0 +1,66 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+
+    <div class="mb-4">
+        <h2 class="fw-bold">Register a Visitor</h2>
+        <p class="text-muted">Enter visitor details for society entry approval.</p>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-info">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+
+            <form method="POST">
+                {% csrf_token %}
+
+                {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            {{ field.label }}
+                        </label>
+
+                        {{ field }}
+
+                        {% if field.errors %}
+                            <div class="text-danger small">
+                                {{ field.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+
+                <button type="submit" class="btn btn-primary">
+                    Submit Visitor Request
+                </button>
+
+                <a href="{% url 'visitors:list' %}" class="btn btn-outline-secondary ms-2">
+                    Cancel
+                </a>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<style>
+    input, select, textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #dce1e7;
+        border-radius: 8px;
+    }
+    input:focus, select:focus, textarea:focus {
+        outline: none;
+        border-color: #3978e8;
+        box-shadow: 0 0 0 3px rgba(57,120,232,.12);
+    }
+</style>
+{% endblock %}

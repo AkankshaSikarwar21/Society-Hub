@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Bill {{ bill.bill_number }} | SocietyHub{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><h2 class="fw-bold mb-1">{{ bill.bill_number }}</h2><p class="text-muted mb-0">Maintenance bill details</p></div>
+    <a class="btn btn-outline-secondary" href="{% url 'billing:list' %}"><i class="bi bi-arrow-left me-1"></i>Back to Bills</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="dashboard-table p-4 h-100">
+            <div class="d-flex justify-content-between align-items-start mb-4">
+                <div>
+                    <div class="text-muted small">Amount Due</div>
+                    <div class="display-6 fw-bold">₹{{ bill.total_amount|floatformat:2 }}</div>
+                </div>
+                {% if bill.status == "PAID" %}<span class="badge text-bg-success fs-6">Paid</span>{% elif bill.status == "OVERDUE" %}<span class="badge text-bg-danger fs-6">Overdue</span>{% else %}<span class="badge text-bg-warning fs-6">Pending</span>{% endif %}
+            </div>
+
+            <div class="table-responsive">
+                <table class="table">
+                    <tbody>
+                        <tr><th class="border-0 ps-0">Maintenance amount</th><td class="border-0 text-end">₹{{ bill.maintenance_amount|floatformat:2 }}</td></tr>
+                        <tr><th class="ps-0">Additional charges</th><td class="text-end">₹{{ bill.additional_charges|floatformat:2 }}</td></tr>
+                        <tr><th class="ps-0">Total</th><td class="text-end fw-bold">₹{{ bill.total_amount|floatformat:2 }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h5 class="mt-3">Description</h5>
+            <p class="text-secondary mb-0" style="white-space: pre-wrap">{{ bill.description|default:"No description provided." }}</p>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="dashboard-table p-4 mb-4">
+            <h5>Bill Information</h5>
+            <dl class="row mb-0">
+                <dt class="col-5">Society</dt><dd class="col-7">{{ bill.flat.society.name }}</dd>
+                <dt class="col-5">Flat</dt><dd class="col-7">{{ bill.flat }}</dd>
+                <dt class="col-5">Billing month</dt><dd class="col-7">{{ bill.billing_month|date:"M Y" }}</dd>
+                <dt class="col-5">Due date</dt><dd class="col-7">{{ bill.due_date|date:"d M Y" }}</dd>
+                <dt class="col-5">Created</dt><dd class="col-7">{{ bill.created_at|date:"d M Y, H:i" }}</dd>
+                <dt class="col-5">Updated</dt><dd class="col-7">{{ bill.updated_at|date:"d M Y, H:i" }}</dd>
+            </dl>
+        </div>
+
+        {% if payment %}
+        <div class="dashboard-table p-4 mb-4">
+            <h5>Payment Record</h5>
+            <p class="mb-2"><strong>Status:</strong> {{ payment.get_status_display }}</p>
+            <p class="mb-2"><strong>Amount:</strong> ₹{{ payment.amount|floatformat:2 }}</p>
+            {% if payment.receipt_number %}<p class="mb-2"><strong>Receipt:</strong> {{ payment.receipt_number }}</p>{% endif %}
+            <a class="btn btn-outline-primary w-100" href="{% url 'billing:payment_detail' payment.pk %}">View Payment</a>
+        </div>
+        {% elif can_record_payment %}
+        <div class="dashboard-table p-4 mb-4">
+            <h5>Manual/Simulated Payment</h5>
+            <p class="text-muted small">No payment gateway is configured. Record a manual payment request for administrator confirmation.</p>
+            <a class="btn btn-primary w-100" href="{% url 'billing:payment_create' bill.pk %}">Record Payment</a>
+        </div>
+        {% endif %}
+
+        {% if can_manage %}
+        <div class="dashboard-table p-4">
+            <h5>Manage Bill</h5>
+            <form method="post" action="{% url 'billing:manage' bill.pk %}">
+                {% csrf_token %}
+                {% for field in management_form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary w-100">Save Bill</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

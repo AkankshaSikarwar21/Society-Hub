@@ -1,9 +1,9 @@
-
 """
 Django settings for config project.
 """
 
 import os
+import sys
 import dj_database_url
 
 from pathlib import Path
@@ -31,6 +31,10 @@ ENVIRONMENT = (
 
 IS_PRODUCTION = ENVIRONMENT == "production" or IS_RAILWAY
 
+# True while building (collectstatic), when secrets/DB may be unavailable
+IS_BUILD_STEP = "collectstatic" in sys.argv
+
+
 def env_bool(name, default=False):
     value = os.getenv(name)
 
@@ -45,13 +49,14 @@ def env_bool(name, default=False):
 
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
+
 # --------------------------------------------------
 # SECRET KEY
 # --------------------------------------------------
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY") or os.getenv("SECRET_KEY")
 
-if IS_PRODUCTION and not SECRET_KEY:
+if IS_PRODUCTION and not SECRET_KEY and not IS_BUILD_STEP:
     raise ImproperlyConfigured(
         "Set SECRET_KEY or DJANGO_SECRET_KEY in Railway Variables."
     )
@@ -81,13 +86,11 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
-# Automatically include Railway public domain.
 RAILWAY_PUBLIC_DOMAIN = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
 
 if RAILWAY_PUBLIC_DOMAIN:
     ALLOWED_HOSTS.append(RAILWAY_PUBLIC_DOMAIN)
 
-# Add your SocietyHub Railway domain.
 ALLOWED_HOSTS.append("society-hub-production.up.railway.app")
 
 ALLOWED_HOSTS = list(set(ALLOWED_HOSTS))
@@ -105,16 +108,10 @@ CSRF_TRUSTED_ORIGINS = [
     if origin.strip()
 ]
 
-# Trust Railway public domain for HTTPS requests.
 if RAILWAY_PUBLIC_DOMAIN:
-    CSRF_TRUSTED_ORIGINS.append(
-        f"https://{RAILWAY_PUBLIC_DOMAIN}"
-    )
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RAILWAY_PUBLIC_DOMAIN}")
 
-# SocietyHub Railway domain.
-CSRF_TRUSTED_ORIGINS.append(
-    "https://society-hub-production.up.railway.app"
-)
+CSRF_TRUSTED_ORIGINS.append("https://society-hub-production.up.railway.app")
 
 CSRF_TRUSTED_ORIGINS = list(set(CSRF_TRUSTED_ORIGINS))
 
@@ -139,22 +136,19 @@ CSRF_COOKIE_SECURE = env_bool(
 
 SESSION_COOKIE_HTTPONLY = True
 
-SESSION_COOKIE_SAMESITE = os.getenv(
-    "DJANGO_SESSION_COOKIE_SAMESITE", "Lax"
-)
+SESSION_COOKIE_SAMESITE = os.getenv("DJANGO_SESSION_COOKIE_SAMESITE", "Lax")
 
 CSRF_COOKIE_HTTPONLY = False
 
-CSRF_COOKIE_SAMESITE = os.getenv(
-    "DJANGO_CSRF_COOKIE_SAMESITE", "Lax"
-)
+CSRF_COOKIE_SAMESITE = os.getenv("DJANGO_CSRF_COOKIE_SAMESITE", "Lax")
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 
+# 1 hour by default; raise later once HTTPS is confirmed working
 SECURE_HSTS_SECONDS = int(
     os.getenv(
         "DJANGO_SECURE_HSTS_SECONDS",
-        "31536000" if IS_PRODUCTION else "0"
+        "3600" if IS_PRODUCTION else "0"
     )
 )
 
@@ -174,16 +168,8 @@ SECURE_REFERRER_POLICY = os.getenv(
 )
 
 # Railway runs Django behind a reverse proxy.
-if IS_RAILWAY:
-    SECURE_PROXY_SSL_HEADER = (
-        "HTTP_X_FORWARDED_PROTO",
-        "https"
-    )
-elif env_bool("DJANGO_SECURE_PROXY_SSL_HEADER", default=False):
-    SECURE_PROXY_SSL_HEADER = (
-        "HTTP_X_FORWARDED_PROTO",
-        "https"
-    )
+if IS_RAILWAY or env_bool("DJANGO_SECURE_PROXY_SSL_HEADER", default=False):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # --------------------------------------------------
 # APPLICATIONS
@@ -197,9 +183,11 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
 
-    "maintenance",
     "rest_framework",
+    "django_filters",
+    "drf_spectacular",
 
+    "maintenance",
     "accounts",
     "society",
     "billing",
@@ -209,6 +197,19 @@ INSTALLED_APPS = [
     "notices",
     "dashboard",
 ]
+
+REST_FRAMEWORK = {
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_FILTER_BACKENDS": [
+        "django_filters.rest_framework.DjangoFilterBackend",
+    ],
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "SocietyHub API",
+    "DESCRIPTION": "SocietyHub management API",
+    "VERSION": "1.0.0",
+}
 
 # --------------------------------------------------
 # MIDDLEWARE
@@ -244,6 +245,7 @@ TEMPLATES = [
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
+                "django.template.context_processors.debug",
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
@@ -258,17 +260,10 @@ TEMPLATES = [
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 
-if IS_PRODUCTION:
-
-    if not DATABASE_URL:
-        raise ImproperlyConfigured(
-            "DATABASE_URL is missing. Configure PostgreSQL."
-        )
+if IS_PRODUCTION and DATABASE_URL:
 
     if not DATABASE_URL.startswith(("postgres://", "postgresql://")):
-        raise ImproperlyConfigured(
-            "Production must use PostgreSQL."
-        )
+        raise ImproperlyConfigured("Production must use PostgreSQL.")
 
     DATABASES = {
         "default": dj_database_url.parse(
@@ -277,6 +272,12 @@ if IS_PRODUCTION:
             conn_health_checks=True,
         )
     }
+
+elif IS_PRODUCTION and not IS_BUILD_STEP:
+
+    raise ImproperlyConfigured(
+        "DATABASE_URL is missing. Configure PostgreSQL."
+    )
 
 else:
 
@@ -298,18 +299,10 @@ AUTH_USER_MODEL = "accounts.User"
 # --------------------------------------------------
 
 AUTH_PASSWORD_VALIDATORS = [
-    {
-        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
-    },
-    {
-        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
-    },
-    {
-        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
-    },
-    {
-        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
-    },
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
 # --------------------------------------------------
@@ -317,11 +310,8 @@ AUTH_PASSWORD_VALIDATORS = [
 # --------------------------------------------------
 
 LANGUAGE_CODE = "en-us"
-
-TIME_ZONE = "UTC"
-
+TIME_ZONE = "Asia/Kolkata"
 USE_I18N = True
-
 USE_TZ = True
 
 # --------------------------------------------------
@@ -329,12 +319,11 @@ USE_TZ = True
 # --------------------------------------------------
 
 STATIC_URL = "/static/"
-
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-STATICFILES_DIRS = [
-    BASE_DIR / "static",
-]
+_static_dir = BASE_DIR / "static"
+_static_dir.mkdir(exist_ok=True)
+STATICFILES_DIRS = [_static_dir]
 
 STORAGES = {
     "default": {
@@ -350,17 +339,13 @@ STORAGES = {
 # --------------------------------------------------
 
 MEDIA_URL = "/media/"
-
 MEDIA_ROOT = BASE_DIR / "media"
 
 # --------------------------------------------------
 # SESSION SETTINGS
 # --------------------------------------------------
 
-SESSION_COOKIE_AGE = int(
-    os.getenv("DJANGO_SESSION_COOKIE_AGE", "28800")
-)
-
+SESSION_COOKIE_AGE = int(os.getenv("DJANGO_SESSION_COOKIE_AGE", "28800"))
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 
 # --------------------------------------------------
@@ -377,21 +362,18 @@ EMAIL_BACKEND = os.getenv(
 )
 
 EMAIL_HOST = os.getenv("DJANGO_EMAIL_HOST", "")
-
 EMAIL_PORT = int(os.getenv("DJANGO_EMAIL_PORT", "587"))
-
 EMAIL_HOST_USER = os.getenv("DJANGO_EMAIL_HOST_USER", "")
-
 EMAIL_HOST_PASSWORD = os.getenv("DJANGO_EMAIL_HOST_PASSWORD", "")
-
 EMAIL_USE_TLS = env_bool("DJANGO_EMAIL_USE_TLS", default=True)
-
 EMAIL_USE_SSL = env_bool("DJANGO_EMAIL_USE_SSL", default=False)
 
 DEFAULT_FROM_EMAIL = os.getenv(
     "DJANGO_DEFAULT_FROM_EMAIL",
     "webmaster@localhost"
 )
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --------------------------------------------------
 # LOGGING
@@ -401,19 +383,14 @@ LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "handlers": {
-        "console": {
-            "class": "logging.StreamHandler"
-        }
+        "console": {"class": "logging.StreamHandler"}
     },
-    "root": {
-        "handlers": ["console"],
-        "level": "INFO"
-    },
+    "root": {"handlers": ["console"], "level": "INFO"},
     "loggers": {
         "django.request": {
             "handlers": ["console"],
             "level": "ERROR",
-            "propagate": False
+            "propagate": False,
         }
     },
 }

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ payment.receipt_number }} | SocietyHub{% endblock %}
+{% block extra_css %}
+<style>
+@media print {
+    .sidebar, .topbar, .app-footer, .no-print { display: none !important; }
+    .main-panel, .page-content { width: 100%; max-width: none; padding: 0; }
+    body { background: #fff; }
+}
+.receipt-card { max-width: 760px; margin: 0 auto; border: 2px solid #172554; }
+.receipt-header { background: #172554; color: #fff; padding: 24px; }
+.receipt-mark { display: inline-block; border: 1px solid #86efac; color: #166534; background: #f0fdf4; padding: 6px 10px; border-radius: 999px; font-weight: 700; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="no-print d-flex justify-content-end gap-2 mb-3"><a class="btn btn-outline-secondary" href="{% url 'billing:payment_detail' payment.pk %}">Back</a><button class="btn btn-primary" type="button" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print / Download PDF</button></div>
+<article class="receipt-card dashboard-table">
+    <header class="receipt-header"><h2 class="mb-1">SocietyHub Receipt</h2><div>Manual/Simulated Payment Record</div></header>
+    <div class="p-4">
+        <div class="d-flex flex-wrap justify-content-between gap-3 mb-4"><div><div class="text-muted small">Receipt Number</div><h3 class="h5 mb-0">{{ payment.receipt_number }}</h3></div><span class="receipt-mark">Payment Completed</span></div>
+        <dl class="row mb-4"><dt class="col-5">Bill Number</dt><dd class="col-7">{{ payment.bill.bill_number }}</dd><dt class="col-5">Society</dt><dd class="col-7">{{ payment.bill.flat.society.name }}</dd><dt class="col-5">Flat</dt><dd class="col-7">{{ payment.bill.flat }}</dd><dt class="col-5">Payer</dt><dd class="col-7">{{ payment.payer.get_full_name|default:payment.payer.username }}</dd><dt class="col-5">Payment Date</dt><dd class="col-7">{{ payment.payment_date|date:"d M Y, H:i" }}</dd><dt class="col-5">Payment Method</dt><dd class="col-7">{{ payment.get_payment_method_display }}</dd><dt class="col-5">Transaction Reference</dt><dd class="col-7">{{ payment.transaction_reference|default:"Not provided" }}</dd><dt class="col-5">Recorded By</dt><dd class="col-7">{{ payment.recorded_by.get_full_name|default:payment.recorded_by.username }}</dd></dl>
+        <div class="border-top pt-3 d-flex justify-content-between"><h4 class="h5 mb-0">Amount Paid</h4><h4 class="h5 mb-0">₹{{ payment.amount|floatformat:2 }}</h4></div>
+        <p class="text-muted small mt-4 mb-0">This receipt confirms a manual/simulated payment record in SocietyHub. It does not confirm settlement by a payment gateway or bank.</p>
+    </div>
+</article>
+{% endblock %}

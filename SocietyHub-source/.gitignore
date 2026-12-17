@@ -1,0 +1,33 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.sqlite3-journal
+db.sqlite3
+*.sqlite3
+*.sqlite3.backup
+
+# Virtual environments
+venv/
+.env/
+
+# Django generated assets
+staticfiles/
+media/
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local backups and database snapshots
+*.bak
+*.sqlite3.backup
+*audit-backup*
+*phase2-backup*
+.?static

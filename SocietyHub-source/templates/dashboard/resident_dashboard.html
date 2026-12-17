@@ -1,0 +1,40 @@
+﻿{% extends "base.html" %}
+{% load static %}
+{% block title %}Resident Dashboard | SocietyHub{% endblock %}
+{% block content %}
+<section class="md-welcome" id="overview">
+    <div class="md-welcome-copy">
+        <span class="md-kicker"><i class="bi bi-house-heart me-1"></i>{{ society_summary.name }}</span>
+        <h1>Welcome back, {{ user.first_name|default:user.username }}</h1>
+        <p>{% if society_summary.address %}{{ society_summary.address }} · {{ society_summary.city }} {{ society_summary.state }}{% else %}Your community, connected.{% endif %}</p>
+    </div>
+    <div class="md-welcome-actions">
+        <a class="md-primary-action" href="{% url 'complaints:create' %}"><i class="bi bi-plus-lg"></i>Raise complaint</a>
+        <a class="md-secondary-action" href="{% url 'visitors:register' %}"><i class="bi bi-person-plus"></i>Register visitor</a>
+    </div>
+    <img class="md-welcome-art" src="{% static 'images/community.svg' %}" alt="Modern residential community">
+</section>
+
+<div class="md-stat-grid">
+    <article class="md-stat md-stat-blue"><div class="md-stat-icon"><i class="bi bi-house-door-fill"></i></div><div><span>My flats</span><strong>{{ flats|length }}</strong><small>{% for flat in flats %}{{ flat.block }}-{{ flat.flat_number }}{% if not forloop.last %}, {% endif %}{% empty %}No flat assigned{% endfor %}</small></div></article>
+    <article class="md-stat md-stat-coral"><div class="md-stat-icon"><i class="bi bi-credit-card-fill"></i></div><div><span>Pending bills</span><strong>{{ pending_bills }}</strong><small><a href="{% url 'billing:list' %}">View maintenance bills</a></small></div></article>
+    <article class="md-stat md-stat-teal"><div class="md-stat-icon"><i class="bi bi-tools"></i></div><div><span>Open complaints</span><strong>{{ open_complaints }}</strong><small><a href="{% url 'complaints:list' %}">Track requests</a></small></div></article>
+    <article class="md-stat md-stat-violet"><div class="md-stat-icon"><i class="bi bi-person-badge-fill"></i></div><div><span>Visitors today</span><strong>{{ visitors_today }}</strong><small><a href="{% url 'visitors:list' %}">Manage visitors</a></small></div></article>
+</div>
+
+<div class="md-content-grid md-main-grid">
+    <section class="md-panel md-collection"><div class="md-panel-header"><div><span>Finance overview</span><h2>Maintenance collection</h2></div><small>Last 6 months</small></div><div class="md-bar-chart" data-chart="collection"><div class="md-chart-grid"><i></i><i></i><i></i><i></i></div><div class="md-bars">{% for point in collection_chart.points %}<div class="md-bar-col"><span class="md-bar" data-value="{{ point.value }}"></span><small>{{ point.label }}</small></div>{% endfor %}</div></div></section>
+    <section class="md-panel md-occupancy"><div class="md-panel-header"><div><span>Community</span><h2>Society occupancy</h2></div><a href="{% url 'society:list' %}">Details</a></div><div class="md-occupancy-body"><div class="md-ring" style="--occupancy:{{ occupancy_percentage }};"><div><strong>{{ occupancy_percentage }}%</strong><small>Occupied</small></div></div><div class="md-occupancy-list"><div><i class="bg-blue"></i><span>Total flats</span><strong>{{ occupancy_total }}</strong></div><div><i class="bg-teal"></i><span>Occupied</span><strong>{{ occupancy_occupied }}</strong></div><div><i class="bg-coral"></i><span>Available</span><strong>{{ occupancy_available }}</strong></div></div></div></section>
+</div>
+
+<div class="md-content-grid md-bottom-grid">
+    <section class="md-panel"><div class="md-panel-header"><div><span>Service overview</span><h2>Complaint status</h2></div><a href="{% url 'complaints:list' %}">View all</a></div><div class="md-donut-layout"><div class="md-donut" data-open="{{ complaint_chart.0 }}" data-assigned="{{ complaint_chart.1 }}" data-progress="{{ complaint_chart.2 }}" data-resolved="{{ complaint_chart.3 }}" data-closed="{{ complaint_chart.4 }}"><div><strong data-donut-total>{{ open_complaints }}</strong><small>Active</small></div></div><div class="md-legend"><span><i class="lc-open"></i>Open <b>{{ complaint_chart.0 }}</b></span><span><i class="lc-assigned"></i>Assigned <b>{{ complaint_chart.1 }}</b></span><span><i class="lc-progress"></i>In progress <b>{{ complaint_chart.2 }}</b></span><span><i class="lc-resolved"></i>Resolved <b>{{ complaint_chart.3 }}</b></span><span><i class="lc-closed"></i>Closed <b>{{ complaint_chart.4 }}</b></span></div></div></section>
+    <section class="md-panel"><div class="md-panel-header"><div><span>Community</span><h2>Recent visitors</h2></div><a href="{% url 'visitors:list' %}">View all</a></div><div class="md-list">{% for visitor in recent_visitors %}<a class="md-list-item" href="{% url 'visitors:list' %}"><span class="md-list-icon violet"><i class="bi bi-person-badge"></i></span><div><strong>{{ visitor.visitor_name }}</strong><small>{{ visitor.flat }} · {{ visitor.get_status_display }}</small></div><i class="bi bi-chevron-right"></i></a>{% empty %}<div class="md-empty"><i class="bi bi-person-badge"></i><strong>No recent visitors</strong><span>Visitor activity will appear here.</span></div>{% endfor %}</div></section>
+</div>
+
+<div class="md-content-grid md-notice-grid">
+    <section class="md-panel"><div class="md-panel-header"><div><span>Announcements</span><h2>Recent notices</h2></div><a href="{% url 'notices:list' %}">View all</a></div><div class="md-notice-list">{% for notice in recent_notices %}<a class="md-notice" href="{% url 'notices:detail' notice.pk %}"><span class="md-notice-date"><strong>{{ notice.published_at|date:'d' }}</strong><small>{{ notice.published_at|date:'M' }}</small></span><div><small>{{ notice.get_priority_display }} notice</small><strong>{{ notice.title }}</strong><p>{{ notice.content|truncatechars:85 }}</p></div></a>{% empty %}<div class="md-empty"><i class="bi bi-megaphone"></i><strong>No society notices</strong><span>Published announcements will appear here.</span></div>{% endfor %}</div></section>
+    <section class="md-panel md-actions"><div class="md-panel-header"><div><span>Shortcuts</span><h2>Quick actions</h2></div></div><div class="md-action-grid"><a href="{% url 'billing:list' %}"><i class="bi bi-wallet2"></i><span>View bills</span></a><a href="{% url 'complaints:create' %}"><i class="bi bi-tools"></i><span>Raise request</span></a><a href="{% url 'visitors:register' %}"><i class="bi bi-person-plus"></i><span>Add visitor</span></a><a href="{% url 'facilities:list' %}"><i class="bi bi-calendar2-week"></i><span>Book facility</span></a></div></section>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/dashboard-charts.js' %}?v=2"></script>{% endblock %}
